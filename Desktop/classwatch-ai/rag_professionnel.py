@@ -49,13 +49,16 @@ print("=" * 60 + "\n")
 # ============================================================================
 
 # Définition des dossiers à analyser avec leurs catégories
+# Chemins adaptés au projet actuel (dossiers dans ./screenshots)
+BASE_DIR = Path(__file__).resolve().parent
 DATA_DIRECTORIES = {
-    "conversation": "/Users/ali/Desktop/classroom-attention-monitor/screenshots/conversation",
-    "red_distraction": "/Users/ali/Desktop/classroom-attention-monitor/screenshots/red_distraction",
-    "orange_distraction": "/Users/ali/Desktop/classroom-attention-monitor/screenshots/orange_distraction"
+    "conversation": str(BASE_DIR / "screenshots" / "conversation"),
+    "red_distraction": str(BASE_DIR / "screenshots" / "red_distraction"),
+    "orange_distraction": str(BASE_DIR / "screenshots" / "orange_distraction"),
 }
 
-OUTPUT_DIRECTORY = "/Users/ali/Desktop/classroom-attention-monitor/output"
+# Dossier où le rapport HTML sera généré
+OUTPUT_DIRECTORY = str(BASE_DIR / "output")
 
 # Mapping des dossiers vers les niveaux de sévérité
 SEVERITY_MAPPING = {

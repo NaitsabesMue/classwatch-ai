@@ -21,6 +21,24 @@ import json
 from datetime import datetime
 import shutil
 
+try:
+    from torch.serialization import add_safe_globals
+    import ultralytics.nn.tasks as ultralytics_tasks
+
+    add_safe_globals(
+        [
+            ultralytics_tasks.BaseModel,
+            ultralytics_tasks.DetectionModel,
+            ultralytics_tasks.SegmentationModel,
+            ultralytics_tasks.PoseModel,
+            ultralytics_tasks.ClassificationModel,
+            ultralytics_tasks.RTDETRDetectionModel,
+            ultralytics_tasks.Ensemble,
+        ]
+    )
+except Exception:
+    pass
+
 # ========================================
 # CONFIGURATION ENVIRONNEMENT (SÉCURISÉE)
 # ========================================
