@@ -69,34 +69,39 @@ La solution repose sur trois modules principaux :
 
 ### 5.1. Prérequis
 - Python 3.9+  
-- Webcam  
+- Webcam fonctionnelle (avec droits accordés au terminal / IDE)  
 - Linux / Windows / macOS  
-- Clés API Gemini / Groq (optionnelles)
+- Clés API Gemini / Groq (optionnelles mais recommandées)
 
-### 5.2. Procédure
+### 5.2. Installation (avec environnement virtuel recommandé)
+
+Depuis le dossier du projet :
 
 ```bash
-git clone https://github.com/votre-username/classwatch-ai.git
-cd classwatch-ai
+python -m venv .venv
+source .venv/bin/activate      # macOS / Linux
+# .venv\Scripts\activate       # Windows PowerShell
 
 pip install -r requirements.txt
 
 cp .env.example .env
 # Ajouter vos clés API dans .env
-
-python web_app.py
 ```
+
+En cas d’erreur de chargement des poids YOLO liée à PyTorch (`weights_only=True` / `_pickle.UnpicklingError`), utilisez une version de PyTorch < 2.6 ou la dernière version d’Ultralytics.
 
 ## Structure du Projet
 
 ```
 classwatch-ai/
-├── web_app.py              # Application Flask (Yolo + APP + LLM )
-├── rag_professionnel.py    # Système RAG d'analyse
-├── index.html              # Interface web
-├── requirements.txt        # Dépendances Python
-├── .env.example            # Configuration exemple
-└── README.md              
+├── web_app.py               # Application Flask (YOLO + monitoring + assistant IA)
+├── rag_professionnel.py     # Système RAG d'analyse multi-dossiers (post-session)
+├── requirements.txt         # Dépendances Python
+├── .env.example             # Configuration exemple
+├── screenshots/             # Captures automatiques (créé au premier lancement)
+├── templates/
+│   └── index_modern.html    # Tableau de bord web moderne
+└── README.md
 ```
 
 ---
@@ -127,15 +132,20 @@ Obtenir les clés :
 python web_app.py
 ```
 
-Ouvrez http://localhost:5000 dans votre navigateur.
+Ouvrez http://localhost:8080 dans votre navigateur.
 
 Fonctionnalités disponibles :
-- Flux vidéo en direct  
-- Statistiques temps réel  
-- Liste des étudiants avec détails  
-- Captures automatiques  
-- Chat avec assistant IA  
-- Génération de rapports  
+- Flux vidéo en direct (caméra sélectionnée automatiquement)  
+- Statistiques temps réel (nombre d’étudiants, temps de parole, distractions, téléphones)  
+- Liste des étudiants avec détails (ID, nom, statut, temps de distraction)  
+- Captures automatiques dans les différents dossiers `screenshots/`  
+- Assistant IA intégré dans le tableau de bord (questions sur la classe)  
+- Génération de rapport global (bouton dans l’interface)
+
+Notes importantes :
+- Les statistiques restent à 0 tant qu’aucun visage n’est détecté par la caméra.  
+- Les catégories de distraction (jaune / orange / rouge) dépendent de la durée de distraction : il faut laisser tourner quelques dizaines de secondes pour que les seuils soient atteints.  
+- Pour arrêter l’application proprement, faites `Ctrl + C` dans le terminal : la caméra est fermée et les fichiers `session_data.json` et `students_database.json` sont sauvegardés.
 
 ### 2. Système RAG (Analyse comportementale)
 
@@ -143,12 +153,16 @@ Fonctionnalités disponibles :
 python rag_professionnel.py
 ```
 
-Analyse les captures d'écran dans les dossiers :
+Analyse les captures d'écran dans les dossiers (générés par `web_app.py`) :
 - screenshots/conversation/  
 - screenshots/red_distraction/  
 - screenshots/orange_distraction/  
 
-Génère un rapport HTML professionnel avec métriques détaillées.
+Génère un rapport HTML professionnel avec métriques détaillées dans :
+- `output/rapport_YYYYMMDD_HHMMSS.html` (ouverture automatique dans le navigateur)
+
+Puis lance un chatbot RAG en ligne de commande qui permet de poser des questions sur les incidents détectés.  
+Remarque : s’il n’y a aucune capture dans `screenshots/`, le script indiquera qu’aucun incident n’a été trouvé.
 
 ---
 
@@ -180,11 +194,23 @@ Exemples de questions :
 - "Analyse les tendances d'attention"  
 - "Donne des recommandations pour cette classe"  
 
+Deux modes principaux :
+- Dans l’interface web (`web_app.py`) :  
+  - Zone de texte « Assistant pédagogique & Rapport RAG » en bas du tableau de bord.  
+  - Bouton **« Poser la question à l’assistant »** → appelle `/chat` avec le contexte en temps réel.  
+  - Bouton **« Générer un rapport global »** → appelle `/generate_report` et affiche un rapport Markdown détaillé.  
+- Dans le script RAG (`rag_professionnel.py`) :  
+  - Chatbot RAG en terminal après génération du rapport HTML (basé sur les captures d’écran enregistrées).
+
 ---
 
 ## Renommer un Étudiant
 
-Double-cliquez sur le nom dans la liste pour renommer. Le nom est sauvegardé de manière permanente dans `students_database.json`.
+Dans le tableau de bord web :
+- Chaque étudiant possède un champ texte « Nom » et un bouton **« Renommer »**.  
+- Saisissez le nom souhaité, cliquez sur **« Renommer »** :  
+  - Le nom est mis à jour dans les statistiques en temps réel.  
+  - Le nom est sauvegardé de manière permanente dans `students_database.json`.
 
 ---
 
@@ -206,8 +232,17 @@ Double-cliquez sur le nom dans la liste pour renommer. Le nom est sauvegardé de
 selected_camera_index = 0  # Essayer 1, 2, etc.
 ```
 
+Vérifiez également :
+- Les droits caméra pour le terminal / IDE dans les paramètres macOS / Windows.  
+- Qu’aucune autre application (Zoom, Teams, etc.) n’utilise déjà la caméra.
+
 ### Erreur LLM  
 Vérifiez vos clés API dans le fichier `.env`.
+
+### Aucun incident RAG trouvé
+- Vérifiez que `web_app.py` a bien tourné avec des événements de distraction / conversation visibles.  
+- Contrôlez que des images existent dans les dossiers `screenshots/conversation`, `screenshots/red_distraction`, `screenshots/orange_distraction`.  
+- Relancez ensuite `python rag_professionnel.py`.
 
 ### Performance lente  
 - Réduire la résolution vidéo  
